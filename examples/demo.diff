@@ -1,0 +1,70 @@
+diff --git a/src/payments/refundService.js b/src/payments/refundService.js
+--- a/src/payments/refundService.js
++++ b/src/payments/refundService.js
+@@ -12,18 +12,34 @@ const { chargeStore } = require('./chargeStore');
+ 
+-async function refundCharge(chargeId, amount) {
+-  const charge = await chargeStore.findById(chargeId);
+-  const refund = await provider.createRefund({ charge: chargeId, amount });
+-  await chargeStore.markRefunded(chargeId, refund.id);
+-  return refund;
+-}
++async function refundCharge(chargeId, amount, idempotencyKey) {
++  if (!idempotencyKey) throw new Error('idempotencyKey is required for refunds');
++  const existing = await chargeStore.findRefundByKey(idempotencyKey);
++  if (existing) return existing;
++  const charge = await chargeStore.findById(chargeId);
++  if (!charge) throw new Error(`charge not found: ${chargeId}`);
++  if (amount > charge.amount) throw new Error('refund amount exceeds charge amount');
++  try {
++    const refund = await provider.createRefund(
++      { charge: chargeId, amount },
++      { idempotencyKey }
++    );
++    await chargeStore.markRefunded(chargeId, refund.id, idempotencyKey);
++    return refund;
++  } catch (error) {
++    if (error.code === 'provider_timeout') {
++      // The provider may have processed it; a retry with the same
++      // idempotency key returns the original refund instead of a duplicate.
++      throw new RefundPendingError(chargeId, idempotencyKey);
++    }
++    throw error;
++  }
++}
+ 
+-module.exports = { refundCharge };
++module.exports = { refundCharge, RefundPendingError };
+diff --git a/src/payments/refundHandler.js b/src/payments/refundHandler.js
+--- a/src/payments/refundHandler.js
++++ b/src/payments/refundHandler.js
+@@ -8,9 +8,14 @@ async function handleRefundRequest(req, res) {
+   const { chargeId, amount } = req.body;
+-  const refund = await refundCharge(chargeId, amount);
++  const idempotencyKey = req.headers['idempotency-key'];
++  if (!idempotencyKey) {
++    return res.status(400).json({ error: 'Idempotency-Key header required' });
++  }
++  const refund = await refundCharge(chargeId, amount, idempotencyKey);
+   return res.status(200).json({ refundId: refund.id, amount: refund.amount });
+ }
+diff --git a/test/refundService.test.js b/test/refundService.test.js
+--- a/test/refundService.test.js
++++ b/test/refundService.test.js
+@@ -20,6 +20,22 @@ describe('refundCharge', () => {
++  it('returns the original refund for a duplicate idempotency key', async () => {
++    const first = await refundCharge('ch_1', 1499, 'key-1');
++    const second = await refundCharge('ch_1', 1499, 'key-1');
++    assert.equal(second.id, first.id);
++    assert.equal(provider.createRefund.calls, 1);
++  });
++
++  it('rejects a refund amount larger than the charge amount', async () => {
++    await assert.rejects(() => refundCharge('ch_1', 99999, 'key-2'), /exceeds/);
++  });
++
++  it('surfaces RefundPendingError when the provider times out', async () => {
++    provider.failNextWith('provider_timeout');
++    await assert.rejects(() => refundCharge('ch_1', 1499, 'key-3'), RefundPendingError);
++  });
+ });
