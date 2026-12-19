@@ -73,7 +73,7 @@
   <p class="note">Synthetic demo diff below, already graded · no API key · MIT</p>
   <div class="showcase" aria-label="Sample graded report, synthetic">
     <span class="show-stamp" id="showGrade">B · 82/100</span>
-    <p><strong>Sample report (synthetic, prefilled below).</strong> <span id="showVerdict">Owns it, with a gap or two worth a reviewer note.</span>
+    <p><strong id="showLabel">Sample report (synthetic, prefilled below).</strong> <span id="showVerdict">Owns it, with a gap or two worth a reviewer note.</span>
     Edit any answer and re-grade, or paste your own public PR below.</p>
   </div>
   <form id="prForm" class="prform">
@@ -86,7 +86,7 @@
   </form>
 
   <h2 id="try">The demo diff <span class="note">(synthetic)</span></h2>
-  <pre aria-label="Synthetic demo diff">src/payments/refundService.js
+  <pre id="diffPre" aria-label="Synthetic demo diff">src/payments/refundService.js
 <span class="del">- async function refundCharge(chargeId, amount) {</span>
 <span class="del">-   const refund = await provider.createRefund({ charge: chargeId, amount });</span>
 <span class="add">+ async function refundCharge(chargeId, amount, idempotencyKey) {</span>
@@ -96,7 +96,7 @@
 <span class="add">+   try { ... provider.createRefund(..., { idempotencyKey }) }</span>
 <span class="add">+   catch (e) { if (e.code === 'provider_timeout')</span>
 <span class="add">+     throw new RefundPendingError(chargeId, idempotencyKey); }</span></pre>
-  <p class="note">Sample answers are prefilled so you can see a graded report instantly. Edit any answer, delete the reasoning, and re-grade to watch the stamp fall.</p>
+  <p class="note" id="answerNote">Sample answers are prefilled so you can see a graded report instantly. Edit any answer, delete the reasoning, and re-grade to watch the stamp fall.</p>
 
   <form id="quiz"></form>
   <button class="grade" id="gradeBtn" type="button">Grade my answers</button>
@@ -131,20 +131,28 @@ var QUESTIONS=[
   a:'A provider timeout after the provider processed the refund but before we recorded it: the caller sees an error and retries. The retry carries the same idempotency key, so it returns the original refund rather than paying twice; the user sees a pending state instead of a duplicate.',
   c:[['timeout'],['retry','retries'],['idempotency'],['duplicate','twice'],['user sees','pending','error']]},
  {cat:'Verification',q:'Which tests prove this works, and which edge case is unproven?',
-  a:'Tests verify a duplicate key returns the original refund and calls the provider once, an amount larger than the charge is rejected, and a provider timeout surfaces RefundPendingError. Unproven edge: two concurrent requests with the same key racing before either writes.',
+  a:'Tests verify a duplicate key returns the original refund, provider called once, and an amount above the charge is rejected.',
   c:[['test','verify'],['duplicate'],['amount'],['timeout'],['edge','concurrent','race','racing']]},
  {cat:'Rollback & observability',q:'How do you detect trouble after merge, and undo it safely?',
-  a:'Monitor RefundPendingError rate and duplicate-key hits on the payments dashboard, alert if pending refunds spike. Rollback by reverting the handler header requirement first; stored keys are additive and no schema migration or backfill is involved, so a plain revert is safe.',
+  a:'If pending refunds look wrong, rollback by reverting the handler requirement. Stored keys are additive, so reverting is safe.',
   c:[['monitor','dashboard','alert'],['rollback','revert'],['pending'],['migration','backfill'],['safe','additive']]}
 ];
+var DEMO_QUESTIONS=QUESTIONS;
+var DEMO_DIFF_HTML=document.getElementById('diffPre').innerHTML;
+var mode='demo';
 var form=document.getElementById('quiz');
-QUESTIONS.forEach(function(item,i){
-  var div=document.createElement('div');div.className='q';
-  div.innerHTML='<h3><span>'+(i+1)+' · '+item.cat+'</span><br>'+item.q+'</h3>'+
-    '<label for="a'+i+'">Your answer</label><textarea id="a'+i+'"></textarea>';
-  form.appendChild(div);
-  div.querySelector('textarea').value=item.a;
-});
+function renderQuiz(prefilled){
+  form.innerHTML='';
+  QUESTIONS.forEach(function(item,i){
+    var div=document.createElement('div');div.className='q';
+    div.innerHTML='<h3><span>'+(i+1)+' \u00b7 '+item.cat+'</span><br></h3>'+
+      '<label for="a'+i+'">'+(prefilled?'Your answer':'Your answer, in your own words')+'</label>'+
+      '<textarea id="a'+i+'"'+(prefilled?'':' placeholder="Explain it like the reviewer asked you in the hallway..."')+'></textarea>';
+    div.querySelector('h3').appendChild(document.createTextNode(item.q));
+    form.appendChild(div);
+    if(prefilled)div.querySelector('textarea').value=item.a;
+  });
+}
 function letter(s){var t=[[93,'A+'],[90,'A'],[87,'A-'],[83,'B+'],[80,'B'],[77,'B-'],[73,'C+'],[70,'C'],[67,'C-'],[63,'D+'],[60,'D'],[0,'F']];
   for(var i=0;i<t.length;i++)if(s>=t[i][0])return t[i][1];return 'F';}
 function verdict(s){return s>=90?'Owns it. Merge with confidence.':s>=80?'Owns it, with a gap or two worth a reviewer note.':
@@ -172,27 +180,48 @@ function grade(){
   document.getElementById('verdict').textContent=verdict(score);
   document.getElementById('bars').innerHTML=bars;
   var uniq=gaps.filter(function(g,i){return gaps.indexOf(g)===i;}).slice(0,6);
-  document.getElementById('gaps').textContent=uniq.length?('Gaps to close: '+uniq.join(' · ')):'No gaps flagged.';
+  document.getElementById('gaps').textContent=uniq.length?('Gaps to close: '+uniq.join(' \u00b7 ')):'No gaps flagged.';
   var stamp=document.getElementById('stamp');
   var c=score>=80?'#1a7f37':score>=70?'#9a6700':score>=60?'#bc4c00':'#c1272d';
   stamp.style.borderColor=c;stamp.style.color=c;
+  syncShowcase();
 }
-document.getElementById('gradeBtn').addEventListener('click',grade);
-grade();
 function syncShowcase(){
   document.getElementById('showGrade').textContent=document.getElementById('gradeLetter').textContent+' \u00b7 '+document.getElementById('gradeScore').textContent;
   document.getElementById('showVerdict').textContent=document.getElementById('verdict').textContent;
+  document.getElementById('showLabel').textContent=mode==='pr'?'Your PR report.':'Sample report (synthetic, prefilled below).';
 }
-syncShowcase();
-document.getElementById('gradeBtn').addEventListener('click',syncShowcase);
+function resetReport(){
+  document.getElementById('gradeLetter').textContent='?';
+  document.getElementById('gradeScore').textContent='not graded yet';
+  document.getElementById('verdict').textContent='Not graded yet. Answer the five questions above, then press Grade my answers.';
+  document.getElementById('bars').innerHTML='';
+  document.getElementById('gaps').textContent='No grade yet, so no gaps flagged yet.';
+  var stamp=document.getElementById('stamp');
+  stamp.style.borderColor='#9a6700';stamp.style.color='#9a6700';
+  document.getElementById('showGrade').textContent='Not graded yet';
+  document.getElementById('showVerdict').textContent='Answer the five questions below, then grade.';
+  document.getElementById('showLabel').textContent='Your PR quiz is loaded.';
+}
+function showDemo(){
+  mode='demo';QUESTIONS=DEMO_QUESTIONS;
+  document.getElementById('try').innerHTML='The demo diff <span class="note">(synthetic)</span>';
+  var pre=document.getElementById('diffPre');
+  pre.innerHTML=DEMO_DIFF_HTML;pre.setAttribute('aria-label','Synthetic demo diff');
+  document.getElementById('answerNote').textContent='Sample answers are prefilled so you can see a graded report instantly. Edit any answer, delete the reasoning, and re-grade to watch the stamp fall.';
+  renderQuiz(true);grade();
+}
+document.getElementById('gradeBtn').addEventListener('click',grade);
+showDemo();
 function parsePrUrl(u){var m=(u||'').trim().match(/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)/i);return m?{owner:m[1],repo:m[2],num:m[3]}:null;}
 function questionsFromDiff(diff){
   var files=[],cur=null;
   diff.split('\n').forEach(function(line){
     var m=line.match(/^diff --git a\/(.+?) b\/(.+)$/);
-    if(m){cur={path:m[2],added:0,removed:0};files.push(cur);}
-    else if(cur&&line[0]==='+'&&line.indexOf('+++')!==0)cur.added++;
-    else if(cur&&line[0]==='-'&&line.indexOf('---')!==0)cur.removed++;
+    if(m){cur={path:m[2],added:0,removed:0,lines:[line]};files.push(cur);}
+    else if(cur){cur.lines.push(line);
+      if(line[0]==='+'&&line.indexOf('+++')!==0)cur.added++;
+      else if(line[0]==='-'&&line.indexOf('---')!==0)cur.removed++;}
   });
   if(!files.length)return null;
   var risky=files.slice().sort(function(a,b){
@@ -200,13 +229,35 @@ function questionsFromDiff(diff){
     return risk(b)-risk(a);})[0];
   var tests=files.filter(function(f){return /(test|spec)/i.test(f.path);}).length;
   var list=files.slice(0,3).map(function(f){return f.path;}).join(', ');
-  return [
+  return {files:files,risky:risky,questions:[
    {cat:'Intent',q:'What problem does this PR solve, and what behaves differently after it lands? (Touched: '+list+(files.length>3?' +'+(files.length-3)+' more':'')+'.)',a:'',c:[['because','before','problem'],['now','instead','after'],['user','caller','customer']]},
    {cat:'Riskiest change',q:'The riskiest file looks like '+risky.path+'. Walk through what it does now, step by step.',a:'',c:[['first','then'],['check','guard'],['return','throws','error']]},
    {cat:'Failure mode',q:'Worst realistic production break from this PR, and what does the user or caller see?',a:'',c:[['fail','error','timeout'],['user sees','message','pending'],['retry','fallback']]},
    {cat:'Verification',q:tests?('This PR changed '+tests+' test file(s). Which cases prove it works, and which edge case is unproven?'):'No test files changed. How was this verified, and which edge case would you test first?',a:'',c:[['test','verify'],['edge','empty','invalid'],['assert','checked']]},
    {cat:'Rollback & observability',q:'How do you detect trouble after merge, and undo this PR safely?',a:'',c:[['monitor','alert','dashboard','log'],['rollback','revert','undo'],['safe','migration','backfill']]}
-  ];
+  ]};
+}
+function showPrDiff(pr,parsed){
+  document.getElementById('try').textContent='Your PR diff: '+pr.owner+'/'+pr.repo+'#'+pr.num;
+  var pre=document.getElementById('diffPre');
+  pre.setAttribute('aria-label','Diff for '+pr.owner+'/'+pr.repo+' pull request '+pr.num);
+  pre.textContent='';
+  var head=document.createElement('span');
+  head.textContent=parsed.files.length+' file(s) changed. Riskiest: '+parsed.risky.path+' (+'+parsed.risky.added+'/-'+parsed.risky.removed+')\n'+
+    parsed.files.map(function(f){return f.path;}).join('\n')+'\n\n';
+  pre.appendChild(head);
+  var shown=parsed.risky.lines.slice(0,60);
+  shown.forEach(function(line){
+    var span=document.createElement('span');
+    if(line[0]==='+'&&line.indexOf('+++')!==0)span.className='add';
+    else if(line[0]==='-'&&line.indexOf('---')!==0)span.className='del';
+    span.textContent=line+'\n';pre.appendChild(span);
+  });
+  if(parsed.risky.lines.length>shown.length){
+    var more=document.createElement('span');
+    more.textContent='... '+(parsed.risky.lines.length-shown.length)+' more lines in '+parsed.risky.path+' (see the PR on GitHub)\n';
+    pre.appendChild(more);
+  }
 }
 document.getElementById('prForm').addEventListener('submit',function(ev){
   ev.preventDefault();
@@ -221,18 +272,16 @@ document.getElementById('prForm').addEventListener('submit',function(ev){
      if(!r.ok)throw new Error('GitHub returned '+r.status+'.');
      return r.text();})
    .then(function(diff){
-     var qs=questionsFromDiff(diff);
-     if(!qs)throw new Error('That PR diff could not be parsed.');
-     QUESTIONS=qs;form.innerHTML='';
-     QUESTIONS.forEach(function(item,i){
-       var div=document.createElement('div');div.className='q';
-       div.innerHTML='<h3><span>'+(i+1)+' \u00b7 '+item.cat+'</span><br></h3><label for="a'+i+'">Your answer, in your own words</label><textarea id="a'+i+'" placeholder="Explain it like the reviewer asked you in the hallway..."></textarea>';
-       div.querySelector('h3').appendChild(document.createTextNode(item.q));
-       form.appendChild(div);});
+     var parsed=questionsFromDiff(diff);
+     if(!parsed)throw new Error('That PR diff could not be parsed.');
+     mode='pr';QUESTIONS=parsed.questions;
+     showPrDiff(pr,parsed);
+     document.getElementById('answerNote').textContent='Answer boxes are empty on purpose: these are your PR questions, not the sample. Answer in your own words, then grade.';
+     renderQuiz(false);resetReport();
      status.textContent='Loaded '+pr.owner+'/'+pr.repo+'#'+pr.num+'. Five questions below, anchored to its riskiest file. Answer, then grade.';
      document.getElementById('try').scrollIntoView({behavior:'smooth'});
    })
-   .catch(function(e){status.textContent=e.message+' Showing the synthetic demo instead, it is prefilled and graded below.';});
+   .catch(function(e){showDemo();status.textContent=e.message+' Showing the synthetic demo instead, it is prefilled and graded below.';});
 });
 </script>
 </body>

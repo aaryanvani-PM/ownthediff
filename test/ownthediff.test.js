@@ -149,6 +149,11 @@ test('demo page is self-contained with prefilled mock data', () => {
   assert.match(html, /synthetic/i);
   assert.ok(!/https?:\/\/(?!github\.com\/aaryanvani-PM\/ownthediff|api\.github\.com\/repos\/|github\.com\/owner\/repo\/pull\/123)/.test(html.replace(/href="[^"]*"/g, '')), 'external asset URL found');
   assert.match(html, /Grade my answers/);
+  assert.match(html, /B \u00b7 82\/100/);
+  assert.match(html, /Not graded yet/);
+  assert.match(html, /Answer boxes are empty on purpose/);
+  assert.match(html, /showPrDiff/);
+  assert.match(html, /resetReport/);
 });
 
 const { parsePrUrl, fetchPrDiff } = require('../src/pr');
