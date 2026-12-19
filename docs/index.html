@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OwnTheDiff — AI wrote the PR. Can you explain it?</title>
+<meta name="description" content="OwnTheDiff quizzes you on your own diff and grades whether you actually own AI-written code. Skill, CLI and GitHub Action. Local, no API key.">
+<style>
+  :root{--paper:#fdfdf8;--ink:#171717;--red:#c1272d;--blue:#2f5aa6;--muted:#4a4a44;--good:#1a7f37;--warn:#9a6700}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:Georgia,'Times New Roman',serif;
+    background-image:repeating-linear-gradient(var(--paper) 0 47px,rgba(47,90,166,.18) 47px 48px)}
+  .wrap{max-width:880px;margin:0 auto;padding:28px 20px 64px;border-left:2px solid rgba(193,39,45,.45);padding-left:28px}
+  .kicker{font-family:ui-monospace,Menlo,monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--red)}
+  h1{font-size:clamp(34px,6vw,58px);line-height:1.05;margin:10px 0 12px}
+  .lede{font-size:20px;line-height:1.5;max-width:62ch}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:22px 0}
+  .step{border:2px solid var(--ink);padding:14px;background:rgba(255,255,255,.65)}
+  .step b{font-family:ui-monospace,monospace;color:var(--red)}
+  .step p{margin:6px 0 0;line-height:1.45}
+  .cta{display:inline-block;background:var(--ink);color:#fff;font-family:ui-monospace,monospace;
+    padding:14px 22px;text-decoration:none;font-size:16px;border:2px solid var(--ink)}
+  .cta:focus-visible,a:focus-visible,button:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+  .note{font-family:ui-monospace,monospace;font-size:13px;color:var(--muted)}
+  h2{font-size:30px;margin:40px 0 10px}
+  pre{background:#171717;color:#f2f2e9;padding:16px;overflow-x:auto;font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height:1.55}
+  .add{color:#7ee2a0}.del{color:#ff9d9d}
+  .q{border-top:2px solid var(--ink);padding:16px 0}
+  .q h3{margin:0 0 6px;font-size:20px}
+  .q h3 span{font-family:ui-monospace,monospace;font-size:13px;color:var(--red);text-transform:uppercase;letter-spacing:.1em}
+  label{font-family:ui-monospace,monospace;font-size:13px;display:block;margin:8px 0 4px}
+  textarea{width:100%;min-height:74px;padding:10px;border:2px solid var(--ink);background:#fff;
+    font-family:Georgia,serif;font-size:16px;line-height:1.45}
+  button.grade{background:var(--red);color:#fff;border:2px solid var(--red);font-family:ui-monospace,monospace;
+    font-size:17px;padding:14px 24px;cursor:pointer;margin-top:18px}
+  .card{border:3px solid var(--ink);background:#fff;padding:22px;margin-top:26px;position:relative}
+  .stamp{position:absolute;top:14px;right:18px;width:118px;height:118px;border:5px solid var(--warn);border-radius:50%;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(-10deg);
+    color:var(--warn);font-weight:bold}
+  .stamp .g{font-size:44px;line-height:1}.stamp .s{font-family:ui-monospace,monospace;font-size:15px}
+  .bar-row{display:grid;grid-template-columns:190px 1fr 44px;gap:10px;align-items:center;margin:10px 0;
+    font-family:ui-monospace,monospace;font-size:14px}
+  .bar{height:18px;border:2px solid var(--ink);background:#fff}
+  .bar i{display:block;height:100%;background:var(--good);transition:width .25s ease}
+  .verdict{font-size:21px;font-style:italic;max-width:52ch}
+  .gaps{font-family:ui-monospace,monospace;font-size:14px;color:var(--muted)}
+  table{border-collapse:collapse;width:100%;margin:14px 0;background:rgba(255,255,255,.7)}
+  th,td{border:2px solid var(--ink);padding:10px;text-align:left;vertical-align:top}
+  code{font-family:ui-monospace,monospace;font-size:.92em}
+  @media(max-width:640px){.steps{grid-template-columns:1fr}.bar-row{grid-template-columns:120px 1fr 40px}
+    .stamp{position:static;margin-bottom:12px}.wrap{padding-left:18px}}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <p class="kicker">OwnTheDiff · comprehension check for AI-written code</p>
+  <h1>AI wrote the PR.<br>Can you explain it?</h1>
+  <p class="lede">OwnTheDiff quizzes you on <em>your own diff</em> — five questions anchored to your riskiest
+  file — and grades whether you actually own the code before you merge it. Built for the era of
+  comprehension debt: agents ship faster than humans can read.</p>
+  <div class="steps">
+    <div class="step"><b>1 · DIFF</b><p>OwnTheDiff reads your diff locally and finds the riskiest change — payments, auth, migrations, retries.</p></div>
+    <div class="step"><b>2 · QUIZ</b><p>Five questions: intent, riskiest change, failure mode, verification, rollback. In your own words.</p></div>
+    <div class="step"><b>3 · GRADE</b><p>A report card with a grade, per-question scores, and the gaps to close. Never blocks merge by default.</p></div>
+  </div>
+  <a class="cta" href="#try">Take the 60-second demo quiz</a>
+  <p class="note">Synthetic demo diff below · real OwnTheDiff runs locally · no network · no API key · MIT</p>
+
+  <h2 id="try">The demo diff <span class="note">(synthetic)</span></h2>
+  <pre aria-label="Synthetic demo diff">src/payments/refundService.js
+<span class="del">- async function refundCharge(chargeId, amount) {</span>
+<span class="del">-   const refund = await provider.createRefund({ charge: chargeId, amount });</span>
+<span class="add">+ async function refundCharge(chargeId, amount, idempotencyKey) {</span>
+<span class="add">+   const existing = await chargeStore.findRefundByKey(idempotencyKey);</span>
+<span class="add">+   if (existing) return existing;</span>
+<span class="add">+   if (amount &gt; charge.amount) throw new Error('refund exceeds charge');</span>
+<span class="add">+   try { ... provider.createRefund(..., { idempotencyKey }) }</span>
+<span class="add">+   catch (e) { if (e.code === 'provider_timeout')</span>
+<span class="add">+     throw new RefundPendingError(chargeId, idempotencyKey); }</span></pre>
+  <p class="note">Sample answers are prefilled so you can see a graded report instantly. Edit any answer — delete the reasoning — and re-grade to watch the stamp fall.</p>
+
+  <form id="quiz"></form>
+  <button class="grade" id="gradeBtn" type="button">Grade my answers</button>
+
+  <section class="card" id="card" aria-live="polite">
+    <div class="stamp" id="stamp"><span class="g" id="gradeLetter">–</span><span class="s" id="gradeScore">/100</span></div>
+    <h2 style="margin-top:0">Report card</h2>
+    <p class="verdict" id="verdict">Press “Grade my answers”.</p>
+    <div id="bars"></div>
+    <p class="gaps" id="gaps"></p>
+  </section>
+
+  <h2>Use it for real</h2>
+  <table>
+    <tr><th>Surface</th><th>How</th><th>Grading</th></tr>
+    <tr><td><strong>Skill</strong> (Claude Code / Codex / Cursor)</td><td>Copy <code>skills/ownthediff/</code>, say “ownthediff” before merging</td><td>Socratic, by your agent</td></tr>
+    <tr><td><strong>CLI</strong></td><td><code>npx github:aaryanvani-PM/ownthediff quiz --base origin/main</code></td><td>Deterministic, local</td></tr>
+    <tr><td><strong>GitHub Action</strong></td><td>Label a PR <code>ownthediff</code>; questions post as a comment</td><td>Opt-in, never gates by default</td></tr>
+  </table>
+  <p><a href="https://github.com/aaryanvani-PM/ownthediff">github.com/aaryanvani-PM/ownthediff</a> ·
+  Heuristic grading is a prompt to re-read, not a merge gate. Your code never leaves your machine.</p>
+</main>
+<script>
+var QUESTIONS=[
+ {cat:'Intent',q:'What problem does this change solve, and what behaves differently after it lands?',
+  a:'Before this, a retried refund request could refund the customer twice because nothing deduplicated it. Now refundCharge requires an idempotency key, so the same refund request returns the original refund instead of creating a second payment back to the customer.',
+  c:[['refund'],['duplicate','twice','dedupe','deduplicated'],['idempotency','same key'],['because','before'],['instead','now']]},
+ {cat:'Riskiest change',q:'refundService.js is the riskiest file (payments). Walk through refundCharge step by step.',
+  a:'It first looks up an existing refund by idempotency key and returns it if found, preventing a duplicate refund. Otherwise it loads the charge, checks the refund amount does not exceed the charge amount, calls the payment provider with the same key, then marks the charge refunded.',
+  c:[['idempotency'],['duplicate'],['amount'],['charge'],['provider','payment']]},
+ {cat:'Failure mode',q:'Worst realistic production break, and what does the user see?',
+  a:'A provider timeout after the provider processed the refund but before we recorded it: the caller sees an error and retries. The retry carries the same idempotency key, so it returns the original refund rather than paying twice; the user sees a pending state instead of a duplicate.',
+  c:[['timeout'],['retry','retries'],['idempotency'],['duplicate','twice'],['user sees','pending','error']]},
+ {cat:'Verification',q:'Which tests prove this works, and which edge case is unproven?',
+  a:'Tests verify a duplicate key returns the original refund and calls the provider once, an amount larger than the charge is rejected, and a provider timeout surfaces RefundPendingError. Unproven edge: two concurrent requests with the same key racing before either writes.',
+  c:[['test','verify'],['duplicate'],['amount'],['timeout'],['edge','concurrent','race','racing']]},
+ {cat:'Rollback & observability',q:'How do you detect trouble after merge, and undo it safely?',
+  a:'Monitor RefundPendingError rate and duplicate-key hits on the payments dashboard, alert if pending refunds spike. Rollback by reverting the handler header requirement first; stored keys are additive and no schema migration or backfill is involved, so a plain revert is safe.',
+  c:[['monitor','dashboard','alert'],['rollback','revert'],['pending'],['migration','backfill'],['safe','additive']]}
+];
+var form=document.getElementById('quiz');
+QUESTIONS.forEach(function(item,i){
+  var div=document.createElement('div');div.className='q';
+  div.innerHTML='<h3><span>'+(i+1)+' · '+item.cat+'</span><br>'+item.q+'</h3>'+
+    '<label for="a'+i+'">Your answer</label><textarea id="a'+i+'"></textarea>';
+  form.appendChild(div);
+  div.querySelector('textarea').value=item.a;
+});
+function letter(s){var t=[[93,'A+'],[90,'A'],[87,'A-'],[83,'B+'],[80,'B'],[77,'B-'],[73,'C+'],[70,'C'],[67,'C-'],[63,'D+'],[60,'D'],[0,'F']];
+  for(var i=0;i<t.length;i++)if(s>=t[i][0])return t[i][1];return 'F';}
+function verdict(s){return s>=90?'Owns it. Merge with confidence.':s>=80?'Owns it, with a gap or two worth a reviewer note.':
+  s>=70?'Mostly owns it. Close the gaps below before merge.':s>=60?'Shaky. Re-read the riskiest file and retake.':
+  'Does not own this yet. That is exactly what OwnTheDiff is for — study, then retake.';}
+function grade(){
+  var total=0,bars='',gaps=[];
+  QUESTIONS.forEach(function(item,i){
+    var text=document.getElementById('a'+i).value.toLowerCase();
+    var words=text.trim()?text.trim().split(/\s+/).length:0;
+    var covered=0;
+    item.c.forEach(function(syns){
+      var hit=syns.some(function(s){return text.indexOf(s)>-1;});
+      if(hit)covered++;else gaps.push(syns[0]);
+    });
+    var score=Math.round(100*(0.82*(covered/item.c.length)+0.18*Math.min(1,words/45)));
+    if(words<6)score=Math.min(score,15);
+    total+=score;
+    var color=score>=80?'#1a7f37':score>=70?'#9a6700':score>=60?'#bc4c00':'#c1272d';
+    bars+='<div class="bar-row"><span>'+item.cat+'</span><span class="bar"><i style="width:'+score+'%;background:'+color+'"></i></span><span>'+score+'</span></div>';
+  });
+  var score=Math.round(total/QUESTIONS.length);
+  document.getElementById('gradeLetter').textContent=letter(score);
+  document.getElementById('gradeScore').textContent=score+'/100';
+  document.getElementById('verdict').textContent=verdict(score);
+  document.getElementById('bars').innerHTML=bars;
+  var uniq=gaps.filter(function(g,i){return gaps.indexOf(g)===i;}).slice(0,6);
+  document.getElementById('gaps').textContent=uniq.length?('Gaps to close: '+uniq.join(' · ')):'No gaps flagged.';
+  var stamp=document.getElementById('stamp');
+  var c=score>=80?'#1a7f37':score>=70?'#9a6700':score>=60?'#bc4c00':'#c1272d';
+  stamp.style.borderColor=c;stamp.style.color=c;
+}
+document.getElementById('gradeBtn').addEventListener('click',grade);
+grade();
+</script>
+</body>
+</html>
