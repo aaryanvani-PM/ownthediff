@@ -1,0 +1,26 @@
+# Example: opt-in OwnTheDiff quiz on PRs labelled "ownthediff".
+# Copy this into your repo as .github/workflows/ownthediff.yml
+name: OwnTheDiff (example)
+on:
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  ownthediff:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'ownthediff'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: aaryanvani-PM/ownthediff@v0.1.1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          mode: questions
+          # fail-below: '70'   # uncomment only if your team wants a gate
