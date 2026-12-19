@@ -1,0 +1,47 @@
+{
+  "author": "Aryan Vani",
+  "bin": {
+    "ownthediff": "bin/ownthediff.js"
+  },
+  "bugs": {
+    "url": "https://github.com/aaryanvani-PM/ownthediff/issues"
+  },
+  "description": "AI wrote the PR. Can you explain it? OwnTheDiff quizzes you on your own diff and grades whether you actually own the code.",
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "bin",
+    "src",
+    "skills",
+    "examples",
+    "action.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "homepage": "https://github.com/aaryanvani-PM/ownthediff",
+  "keywords": [
+    "ai",
+    "code-review",
+    "claude-code",
+    "codex",
+    "cursor",
+    "vibe-coding",
+    "comprehension",
+    "pull-request",
+    "agent-skills",
+    "teach-back"
+  ],
+  "license": "MIT",
+  "main": "src/grade.js",
+  "name": "ownthediff",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aaryanvani-PM/ownthediff.git"
+  },
+  "scripts": {
+    "demo": "node bin/ownthediff.js demo",
+    "test": "node --test test/*.test.js"
+  },
+  "version": "0.1.0"
+}

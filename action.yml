@@ -1,0 +1,81 @@
+name: OwnTheDiff
+description: >-
+  AI wrote the PR. Can the author explain it? Posts 5 comprehension questions
+  from the PR diff as a comment. Opt-in, never blocks merge by default.
+author: Aryan Vani
+branding:
+  icon: award
+  color: red
+inputs:
+  github-token:
+    description: Token used to comment on the PR (needs pull-requests write).
+    required: true
+  base-ref:
+    description: Base ref to diff against. Defaults to the PR base branch.
+    required: false
+    default: ''
+  mode:
+    description: '"questions" posts the quiz; "grade" grades answers and posts the report card.'
+    required: false
+    default: questions
+  answers:
+    description: 'For grade mode: JSON array of 5 answers, e.g. from a workflow input or a parsed PR comment.'
+    required: false
+    default: ''
+  fail-below:
+    description: >-
+      Optional score floor (0-100) for grade mode. Empty (default) never fails
+      the build. OwnTheDiff asks; your team decides whether it gates.
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - name: OwnTheDiff quiz / grade
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        OWNTHEDIFF_BASE: ${{ inputs.base-ref }}
+        OWNTHEDIFF_MODE: ${{ inputs.mode }}
+        OWNTHEDIFF_ANSWERS: ${{ inputs.answers }}
+        OWNTHEDIFF_FAIL_BELOW: ${{ inputs.fail-below }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        PR_BASE: ${{ github.event.pull_request.base.ref }}
+      run: |
+        set -euo pipefail
+        BASE="${OWNTHEDIFF_BASE:-$PR_BASE}"
+        if [ -z "$BASE" ]; then echo "::error::OwnTheDiff needs a base ref (set base-ref or run on pull_request)."; exit 1; fi
+        git fetch --no-tags --depth=1 origin "$BASE" || true
+        git diff "origin/$BASE...HEAD" > /tmp/ownthediff.diff || git diff "$BASE...HEAD" > /tmp/ownthediff.diff
+        if [ ! -s /tmp/ownthediff.diff ]; then echo "OwnTheDiff: empty diff, nothing to quiz on."; exit 0; fi
+
+        if [ "$OWNTHEDIFF_MODE" = "grade" ]; then
+          printf '%s' "$OWNTHEDIFF_ANSWERS" > /tmp/ownthediff-answers.json
+          node "$GITHUB_ACTION_PATH/bin/ownthediff.js" quiz --diff-file /tmp/ownthediff.diff \
+            --answers /tmp/ownthediff-answers.json --markdown > /tmp/ownthediff-comment.md
+          SCORE=$(node "$GITHUB_ACTION_PATH/bin/ownthediff.js" quiz --diff-file /tmp/ownthediff.diff \
+            --answers /tmp/ownthediff-answers.json --json | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>console.log(JSON.parse(d).score))")
+          echo "OwnTheDiff comprehension score: $SCORE"
+        else
+          node "$GITHUB_ACTION_PATH/bin/ownthediff.js" questions --diff-file /tmp/ownthediff.diff --markdown > /tmp/ownthediff-comment.md
+        fi
+
+        if [ -n "$PR_NUMBER" ]; then
+          # Update the existing OwnTheDiff comment if present, else create one.
+          EXISTING=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
+            --jq '[.[] | select(.body | contains("<!-- ownthediff -->"))][0].id // empty')
+          if [ -n "$EXISTING" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$EXISTING" -F body=@/tmp/ownthediff-comment.md >/dev/null
+            echo "OwnTheDiff: updated comment $EXISTING"
+          else
+            gh pr comment "$PR_NUMBER" --body-file /tmp/ownthediff-comment.md
+            echo "OwnTheDiff: posted quiz comment"
+          fi
+        else
+          cat /tmp/ownthediff-comment.md
+        fi
+
+        if [ "$OWNTHEDIFF_MODE" = "grade" ] && [ -n "$OWNTHEDIFF_FAIL_BELOW" ] && [ "$SCORE" -lt "$OWNTHEDIFF_FAIL_BELOW" ]; then
+          echo "::error::OwnTheDiff score $SCORE is below your floor of $OWNTHEDIFF_FAIL_BELOW. Re-read the riskiest file and retake."
+          exit 1
+        fi
