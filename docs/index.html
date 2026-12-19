@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OwnTheDiff — AI wrote the PR. Can you explain it?</title>
+<title>OwnTheDiff, AI wrote the PR. Can you explain it?</title>
 <meta name="description" content="OwnTheDiff quizzes you on your own diff and grades whether you actually own AI-written code. Skill, CLI and GitHub Action. Local, no API key.">
 <style>
   :root{--paper:#fdfdf8;--ink:#171717;--red:#c1272d;--blue:#2f5aa6;--muted:#4a4a44;--good:#1a7f37;--warn:#9a6700}
@@ -56,11 +56,11 @@
 <main class="wrap">
   <p class="kicker">OwnTheDiff · comprehension check for AI-written code</p>
   <h1>AI wrote the PR.<br>Can you explain it?</h1>
-  <p class="lede">OwnTheDiff quizzes you on <em>your own diff</em> — five questions anchored to your riskiest
-  file — and grades whether you actually own the code before you merge it. Built for the era of
+  <p class="lede">OwnTheDiff quizzes you on <em>your own diff</em>, five questions anchored to your riskiest
+  file, and grades whether you actually own the code before you merge it. Built for the era of
   comprehension debt: agents ship faster than humans can read.</p>
   <div class="steps">
-    <div class="step"><b>1 · DIFF</b><p>OwnTheDiff reads your diff locally and finds the riskiest change — payments, auth, migrations, retries.</p></div>
+    <div class="step"><b>1 · DIFF</b><p>OwnTheDiff reads your diff locally and finds the riskiest change, payments, auth, migrations, retries.</p></div>
     <div class="step"><b>2 · QUIZ</b><p>Five questions: intent, riskiest change, failure mode, verification, rollback. In your own words.</p></div>
     <div class="step"><b>3 · GRADE</b><p>A report card with a grade, per-question scores, and the gaps to close. Never blocks merge by default.</p></div>
   </div>
@@ -78,7 +78,7 @@
 <span class="add">+   try { ... provider.createRefund(..., { idempotencyKey }) }</span>
 <span class="add">+   catch (e) { if (e.code === 'provider_timeout')</span>
 <span class="add">+     throw new RefundPendingError(chargeId, idempotencyKey); }</span></pre>
-  <p class="note">Sample answers are prefilled so you can see a graded report instantly. Edit any answer — delete the reasoning — and re-grade to watch the stamp fall.</p>
+  <p class="note">Sample answers are prefilled so you can see a graded report instantly. Edit any answer, delete the reasoning, and re-grade to watch the stamp fall.</p>
 
   <form id="quiz"></form>
   <button class="grade" id="gradeBtn" type="button">Grade my answers</button>
@@ -131,7 +131,7 @@ function letter(s){var t=[[93,'A+'],[90,'A'],[87,'A-'],[83,'B+'],[80,'B'],[77,'B
   for(var i=0;i<t.length;i++)if(s>=t[i][0])return t[i][1];return 'F';}
 function verdict(s){return s>=90?'Owns it. Merge with confidence.':s>=80?'Owns it, with a gap or two worth a reviewer note.':
   s>=70?'Mostly owns it. Close the gaps below before merge.':s>=60?'Shaky. Re-read the riskiest file and retake.':
-  'Does not own this yet. That is exactly what OwnTheDiff is for — study, then retake.';}
+  'Does not own this yet. That is exactly what OwnTheDiff is for, study, then retake.';}
 function grade(){
   var total=0,bars='',gaps=[];
   QUESTIONS.forEach(function(item,i){
