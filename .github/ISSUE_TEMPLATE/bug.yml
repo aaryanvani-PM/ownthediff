@@ -1,0 +1,11 @@
+name: Bug report
+description: Something graded wrong, crashed, or escaped badly
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: {label: What happened, description: Include the command and (redacted) diff shape if you can}
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes: {label: OwnTheDiff + Node version, placeholder: "ownthediff 0.1.0, node 20"}

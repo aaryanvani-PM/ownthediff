@@ -1,0 +1,12 @@
+name: Question pack / risk signal
+description: A stack or change type OwnTheDiff should quiz harder
+labels: [question-pack]
+body:
+  - type: input
+    id: stack
+    attributes: {label: Stack or change type, placeholder: "Terraform, SQL migrations, cron…"}
+    validations: {required: true}
+  - type: textarea
+    id: signals
+    attributes: {label: Risk signals + the question a good author should answer}
+    validations: {required: true}
