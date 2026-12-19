@@ -8,12 +8,15 @@ const { parseDiff } = require('../src/diff');
 const { generateQuestions } = require('../src/questions');
 const { gradeQuiz } = require('../src/grade');
 const { markdownReport, questionsMarkdown, svgReport, svgBadge, terminalReport } = require('../src/report');
+const { parsePrUrl, fetchPrDiff } = require('../src/pr');
 
 const VERSION = require('../package.json').version;
 
 const HELP = `OwnTheDiff, AI wrote the PR. Can you explain it?
 
 Usage:
+  ownthediff                           Quiz on your working tree diff (interactive)
+  ownthediff <github-pr-url>           Quiz on a public PR, one command
   ownthediff demo                      Prefilled synthetic example, graded instantly
   ownthediff quiz [options]            Quiz yourself on a diff (interactive)
   ownthediff questions [options]       Print the 5 questions only (PR comments)
@@ -90,7 +93,10 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) { console.log(HELP); return 0; }
   if (args.version) { console.log(VERSION); return 0; }
-  const command = args._[0] || 'quiz';
+  let command = args._[0] || 'quiz';
+  let prUrl = null;
+  if (parsePrUrl(command)) { prUrl = command; command = 'quiz'; }
+  else if (command === 'pr') { prUrl = args._[1]; command = 'quiz'; if (!prUrl) { console.error('Usage: ownthediff pr <github-pr-url>'); return 2; } }
   if (!['demo', 'quiz', 'questions'].includes(command)) {
     console.error(`Unknown command: ${command}\n\n${HELP}`);
     return 2;
@@ -103,6 +109,16 @@ async function main() {
     diffText = fs.readFileSync(path.join(root, 'examples', 'demo.diff'), 'utf8');
     answers = JSON.parse(fs.readFileSync(path.join(root, 'examples', 'demo-answers.json'), 'utf8'));
     if (!args.json) console.log('Demo mode: synthetic diff + sample answers. Your real diff never leaves your machine either.');
+  } else if (prUrl) {
+    try {
+      const got = await fetchPrDiff(prUrl);
+      diffText = got.diff;
+      if (!args.json) console.log(`Fetched public PR diff: ${got.pr.url} (no token used)`);
+    } catch (err) {
+      console.error(err.message);
+      return 2;
+    }
+    if (args.answers) answers = readAnswers(args.answers);
   } else {
     try {
       diffText = readDiff(args);
@@ -117,7 +133,7 @@ async function main() {
   const parsed = parseDiff(diffText);
   if (parsed.empty) {
     console.error('That diff is empty, nothing to quiz you on.');
-    console.error('Make a change first, pass --base <ref>, or run: ownthediff demo');
+    console.error('Make a change first, pass --base <ref>, paste a PR URL, or run: ownthediff demo');
     return 2;
   }
   const questions = generateQuestions(parsed);

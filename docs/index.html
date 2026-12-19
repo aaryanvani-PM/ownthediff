@@ -47,7 +47,12 @@
   table{border-collapse:collapse;width:100%;margin:14px 0;background:rgba(255,255,255,.7)}
   th,td{border:2px solid var(--ink);padding:10px;text-align:left;vertical-align:top}
   code{font-family:ui-monospace,monospace;font-size:.92em}
-  @media(max-width:640px){.steps{grid-template-columns:1fr}.bar-row{grid-template-columns:120px 1fr 40px}
+  .showcase{display:flex;gap:16px;align-items:center;border:3px solid var(--ink);background:#fff;padding:14px 18px;margin:18px 0}
+  .showcase p{margin:0;line-height:1.45}
+  .show-stamp{font-family:ui-monospace,monospace;font-weight:bold;border:4px solid var(--good);color:var(--good);border-radius:50%;width:92px;height:92px;flex:0 0 92px;display:flex;align-items:center;justify-content:center;text-align:center;transform:rotate(-8deg)}
+  .prform{margin:22px 0}.prrow{display:flex;gap:10px;flex-wrap:wrap}
+  .prrow input{flex:1 1 320px;padding:13px;border:2px solid var(--ink);font-family:ui-monospace,monospace;font-size:15px;background:#fff}
+  @media(max-width:640px){.showcase{flex-direction:column;align-items:flex-start}}{.steps{grid-template-columns:1fr}.bar-row{grid-template-columns:120px 1fr 40px}
     .stamp{position:static;margin-bottom:12px}.wrap{padding-left:18px}}
   @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -65,7 +70,20 @@
     <div class="step"><b>3 · GRADE</b><p>A report card with a grade, per-question scores, and the gaps to close. Never blocks merge by default.</p></div>
   </div>
   <a class="cta" href="#try">Take the 60-second demo quiz</a>
-  <p class="note">Synthetic demo diff below · real OwnTheDiff runs locally · no network · no API key · MIT</p>
+  <p class="note">Synthetic demo diff below, already graded · no API key · MIT</p>
+  <div class="showcase" aria-label="Sample graded report, synthetic">
+    <span class="show-stamp" id="showGrade">B · 82/100</span>
+    <p><strong>Sample report (synthetic, prefilled below).</strong> <span id="showVerdict">Owns it, with a gap or two worth a reviewer note.</span>
+    Edit any answer and re-grade, or paste your own public PR below.</p>
+  </div>
+  <form id="prForm" class="prform">
+    <label for="prUrl">Paste a public GitHub PR URL</label>
+    <div class="prrow">
+      <input id="prUrl" type="url" inputmode="url" placeholder="https://github.com/owner/repo/pull/123" autocomplete="off">
+      <button type="submit" class="grade" style="margin-top:0">Quiz me on this PR</button>
+    </div>
+    <p class="note" id="prStatus">Public PRs only, fetched in your browser from GitHub, no token. Private or rate-limited? The synthetic demo below still works.</p>
+  </form>
 
   <h2 id="try">The demo diff <span class="note">(synthetic)</span></h2>
   <pre aria-label="Synthetic demo diff">src/payments/refundService.js
@@ -161,6 +179,61 @@ function grade(){
 }
 document.getElementById('gradeBtn').addEventListener('click',grade);
 grade();
+function syncShowcase(){
+  document.getElementById('showGrade').textContent=document.getElementById('gradeLetter').textContent+' \u00b7 '+document.getElementById('gradeScore').textContent;
+  document.getElementById('showVerdict').textContent=document.getElementById('verdict').textContent;
+}
+syncShowcase();
+document.getElementById('gradeBtn').addEventListener('click',syncShowcase);
+function parsePrUrl(u){var m=(u||'').trim().match(/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)/i);return m?{owner:m[1],repo:m[2],num:m[3]}:null;}
+function questionsFromDiff(diff){
+  var files=[],cur=null;
+  diff.split('\n').forEach(function(line){
+    var m=line.match(/^diff --git a\/(.+?) b\/(.+)$/);
+    if(m){cur={path:m[2],added:0,removed:0};files.push(cur);}
+    else if(cur&&line[0]==='+'&&line.indexOf('+++')!==0)cur.added++;
+    else if(cur&&line[0]==='-'&&line.indexOf('---')!==0)cur.removed++;
+  });
+  if(!files.length)return null;
+  var risky=files.slice().sort(function(a,b){
+    var risk=function(f){return (/(payment|billing|auth|login|session|token|migration|schema|delete|refund|charge)/i.test(f.path)?1000:0)+f.added+f.removed;};
+    return risk(b)-risk(a);})[0];
+  var tests=files.filter(function(f){return /(test|spec)/i.test(f.path);}).length;
+  var list=files.slice(0,3).map(function(f){return f.path;}).join(', ');
+  return [
+   {cat:'Intent',q:'What problem does this PR solve, and what behaves differently after it lands? (Touched: '+list+(files.length>3?' +'+(files.length-3)+' more':'')+'.)',a:'',c:[['because','before','problem'],['now','instead','after'],['user','caller','customer']]},
+   {cat:'Riskiest change',q:'The riskiest file looks like '+risky.path+'. Walk through what it does now, step by step.',a:'',c:[['first','then'],['check','guard'],['return','throws','error']]},
+   {cat:'Failure mode',q:'Worst realistic production break from this PR, and what does the user or caller see?',a:'',c:[['fail','error','timeout'],['user sees','message','pending'],['retry','fallback']]},
+   {cat:'Verification',q:tests?('This PR changed '+tests+' test file(s). Which cases prove it works, and which edge case is unproven?'):'No test files changed. How was this verified, and which edge case would you test first?',a:'',c:[['test','verify'],['edge','empty','invalid'],['assert','checked']]},
+   {cat:'Rollback & observability',q:'How do you detect trouble after merge, and undo this PR safely?',a:'',c:[['monitor','alert','dashboard','log'],['rollback','revert','undo'],['safe','migration','backfill']]}
+  ];
+}
+document.getElementById('prForm').addEventListener('submit',function(ev){
+  ev.preventDefault();
+  var status=document.getElementById('prStatus');
+  var pr=parsePrUrl(document.getElementById('prUrl').value);
+  if(!pr){status.textContent='That does not look like a GitHub PR URL. Example: github.com/owner/repo/pull/123 . Synthetic demo below still works.';return;}
+  status.textContent='Fetching public PR diff from GitHub...';
+  fetch('https://api.github.com/repos/'+pr.owner+'/'+pr.repo+'/pulls/'+pr.num,{headers:{Accept:'application/vnd.github.v3.diff'}})
+   .then(function(r){
+     if(r.status===404)throw new Error('PR not found. It may be private (public PRs only, no token used).');
+     if(r.status===403||r.status===429)throw new Error('GitHub rate limit hit. Wait a few minutes.');
+     if(!r.ok)throw new Error('GitHub returned '+r.status+'.');
+     return r.text();})
+   .then(function(diff){
+     var qs=questionsFromDiff(diff);
+     if(!qs)throw new Error('That PR diff could not be parsed.');
+     QUESTIONS=qs;form.innerHTML='';
+     QUESTIONS.forEach(function(item,i){
+       var div=document.createElement('div');div.className='q';
+       div.innerHTML='<h3><span>'+(i+1)+' \u00b7 '+item.cat+'</span><br></h3><label for="a'+i+'">Your answer, in your own words</label><textarea id="a'+i+'" placeholder="Explain it like the reviewer asked you in the hallway..."></textarea>';
+       div.querySelector('h3').appendChild(document.createTextNode(item.q));
+       form.appendChild(div);});
+     status.textContent='Loaded '+pr.owner+'/'+pr.repo+'#'+pr.num+'. Five questions below, anchored to its riskiest file. Answer, then grade.';
+     document.getElementById('try').scrollIntoView({behavior:'smooth'});
+   })
+   .catch(function(e){status.textContent=e.message+' Showing the synthetic demo instead, it is prefilled and graded below.';});
+});
 </script>
 </body>
 </html>

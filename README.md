@@ -18,11 +18,16 @@ whether you actually own the code, before merge, while it is still cheap.
 
 ![OwnTheDiff report card](docs/report-card.svg)
 
+## Paste a PR, get quizzed
+
+Web demo: paste any public GitHub PR URL at https://aaryanvani-pm.github.io/ownthediff/ and answer five questions anchored to its riskiest file. Fetched in your browser from GitHub, no token. Private or rate-limited PRs fall back to the prefilled synthetic demo. Terminal equivalent: `npx github:aaryanvani-PM/ownthediff <pr-url>`.
+
 ## Try it in 60 seconds
 
 ```bash
 npx github:aaryanvani-PM/ownthediff demo     # synthetic diff, graded instantly, see the report card
-npx github:aaryanvani-PM/ownthediff quiz     # quiz yourself on your working-tree diff
+npx github:aaryanvani-PM/ownthediff https://github.com/owner/repo/pull/123  # one command: quiz on a public PR
+npx github:aaryanvani-PM/ownthediff          # quiz yourself on your working-tree diff, interactive
 npx github:aaryanvani-PM/ownthediff quiz --base origin/main
 ```
 
@@ -72,6 +77,7 @@ re-read, not a gate, teams that want a floor can opt into `fail-below`.
 
 ```text
 ownthediff demo                      Prefilled synthetic example, graded instantly
+ownthediff [<github-pr-url>]         One-command interactive quiz (working tree or public PR)
 ownthediff quiz [--base <ref>]       Quiz on a diff (interactive)
 ownthediff questions                 Print the 5 questions only
   --diff-file <path|->          Read a unified diff from file/stdin

@@ -147,6 +147,26 @@ test('demo page is self-contained with prefilled mock data', () => {
   const html = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
   assert.match(html, /AI wrote the PR\. Can you explain it\?/);
   assert.match(html, /synthetic/i);
-  assert.ok(!/https?:\/\/(?!github\.com\/aaryanvani-PM\/ownthediff)/.test(html.replace(/href="[^"]*"/g, '')), 'external asset URL found');
+  assert.ok(!/https?:\/\/(?!github\.com\/aaryanvani-PM\/ownthediff|api\.github\.com\/repos\/|github\.com\/owner\/repo\/pull\/123)/.test(html.replace(/href="[^"]*"/g, '')), 'external asset URL found');
   assert.match(html, /Grade my answers/);
+});
+
+const { parsePrUrl, fetchPrDiff } = require('../src/pr');
+test('parses GitHub PR URLs and rejects junk', () => {
+  assert.deepEqual(parsePrUrl('https://github.com/aaryanvani-PM/ownthediff/pull/1').number, 1);
+  assert.equal(parsePrUrl('github.com/o/r/pull/42/files').repo, 'r');
+  assert.equal(parsePrUrl('https://example.com/pull/1'), null);
+  assert.equal(parsePrUrl(''), null);
+});
+test('fetchPrDiff handles rate limit and 404 gracefully', async () => {
+  await assert.rejects(() => fetchPrDiff('https://github.com/o/r/pull/1', async () => ({ status: 403, ok: false })), /rate limit/);
+  await assert.rejects(() => fetchPrDiff('https://github.com/o/r/pull/1', async () => ({ status: 404, ok: false })), /private/);
+  const ok = await fetchPrDiff('https://github.com/o/r/pull/2', async () => ({ status: 200, ok: true, text: async () => demoDiff }));
+  assert.equal(ok.diff, demoDiff);
+});
+test('CLI help shows one-command PR flow, no em dashes in shipped text', () => {
+  assert.match(run(['--help']), /ownthediff <github-pr-url>/);
+  for (const f of ['README.md', 'docs/index.html', 'bin/ownthediff.js', 'src/pr.js']) {
+    assert.ok(!fs.readFileSync(path.join(root, f), 'utf8').includes('\u2014'), f);
+  }
 });
