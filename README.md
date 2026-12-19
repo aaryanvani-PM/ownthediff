@@ -131,3 +131,8 @@ Question packs, risk signals, synonym maps, and harness parsers welcome, see
 Built by [Aryan Vani](https://github.com/aaryanvani-PM), an AI product manager
 who kept asking agents to write code and then asking himself whether he could
 explain it. Usually, at first, he could not.
+
+## Dogfooding
+
+This repo runs OwnTheDiff on itself: add the `ownthediff` label to a pull request and the Action posts the five comprehension questions as a comment before merge.
+
