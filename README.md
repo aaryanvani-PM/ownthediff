@@ -58,7 +58,7 @@ grade **B (82/100)**, OwnTheDiff is calibrated to find gaps, not to flatter.
 
 ```yaml
 # .github/workflows/ownthediff.yml, opt-in per PR via the "ownthediff" label
-- uses: aaryanvani-PM/ownthediff@v0.1.0
+- uses: aaryanvani-PM/ownthediff@v0.1.1
   with:
     github-token: ${{ secrets.GITHUB_TOKEN }}
     mode: questions
@@ -84,7 +84,7 @@ ownthediff questions                 Print the 5 questions only
 Put your grade in your README:
 
 ```md
-[![OwnTheDiff comprehension](docs/badge.svg)](https://github.com/aaryanvani-PM/ownthediff)
+[![OwnTheDiff comprehension](https://raw.githubusercontent.com/aaryanvani-PM/ownthediff/main/docs/badge.svg)](https://github.com/aaryanvani-PM/ownthediff)
 ```
 
 ## Honest limitations

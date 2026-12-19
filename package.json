@@ -43,5 +43,5 @@
     "demo": "node bin/ownthediff.js demo",
     "test": "node --test test/*.test.js"
   },
-  "version": "0.1.0"
+  "version": "0.1.1"
 }

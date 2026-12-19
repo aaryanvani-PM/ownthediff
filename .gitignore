@@ -1,0 +1,4 @@
+node_modules/
+ownthediff-report/
+*.log
+.DS_Store
