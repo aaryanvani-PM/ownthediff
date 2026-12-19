@@ -9,34 +9,34 @@
 
 Agents now write code faster than humans can read it. The result is
 **comprehension debt**: PRs merged by authors who cannot explain them, reviewers
-drowning in diffs nobody owns, and incidents where the first question — "who
-understands this change?" — has no answer.
+drowning in diffs nobody owns, and incidents where the first question, "who
+understands this change?", has no answer.
 
 OwnTheDiff is a 5-question exam generated from your own diff. It finds your riskiest
 file, asks about intent, failure modes, verification, and rollback, and grades
-whether you actually own the code — before merge, while it is still cheap.
+whether you actually own the code, before merge, while it is still cheap.
 
 ![OwnTheDiff report card](docs/report-card.svg)
 
 ## Try it in 60 seconds
 
 ```bash
-npx github:aaryanvani-PM/ownthediff demo     # synthetic diff, graded instantly — see the report card
+npx github:aaryanvani-PM/ownthediff demo     # synthetic diff, graded instantly, see the report card
 npx github:aaryanvani-PM/ownthediff quiz     # quiz yourself on your working-tree diff
 npx github:aaryanvani-PM/ownthediff quiz --base origin/main
 ```
 
-No install, no API key, no account. **Your code never leaves your machine** —
+No install, no API key, no account. **Your code never leaves your machine** -
 the CLI and Action are deterministic heuristics with zero dependencies and zero
 network calls.
 
 ## How it works
 
-1. **Diff** — OwnTheDiff parses the unified diff and ranks files by blast radius:
+1. **Diff**, OwnTheDiff parses the unified diff and ranks files by blast radius:
    payments, auth, migrations, deletion, concurrency/retries, public API, config.
-2. **Quiz** — five questions anchored to your real files and functions:
+2. **Quiz**, five questions anchored to your real files and functions:
    intent → riskiest change → failure mode → verification → rollback.
-3. **Grade** — concept coverage + answer depth → a report card (terminal,
+3. **Grade**, concept coverage + answer depth → a report card (terminal,
    markdown for PR comments, shareable SVG, README badge) with the gaps named.
 
 Example, from the demo diff (a refund-idempotency change):
@@ -46,18 +46,18 @@ Example, from the demo diff (a refund-idempotency change):
 > `refundCharge` and the surrounding change actually do, step by step.
 
 A vague answer scores like a vague answer. The demo's strong sample answers
-grade **B (82/100)** — OwnTheDiff is calibrated to find gaps, not to flatter.
+grade **B (82/100)**, OwnTheDiff is calibrated to find gaps, not to flatter.
 
 ## Three surfaces
 
 | Surface | Install | Grading |
 |---|---|---|
-| **Skill** — Claude Code / Codex / Cursor | Copy [`skills/ownthediff/`](skills/ownthediff/) into your skills/rules folder, say **"ownthediff"** before merging | Socratic: your agent asks one question at a time, follows up on vague answers, grades with a rubric |
+| **Skill**, Claude Code / Codex / Cursor | Copy [`skills/ownthediff/`](skills/ownthediff/) into your skills/rules folder, say **"ownthediff"** before merging | Socratic: your agent asks one question at a time, follows up on vague answers, grades with a rubric |
 | **CLI** | `npx github:aaryanvani-PM/ownthediff quiz` | Deterministic heuristics, fully local |
 | **GitHub Action** | Label a PR `ownthediff` ([example workflow](.github/workflows/ownthediff-example.yml)) | Posts the 5 questions as a PR comment; optional grade mode |
 
 ```yaml
-# .github/workflows/ownthediff.yml — opt-in per PR via the "ownthediff" label
+# .github/workflows/ownthediff.yml, opt-in per PR via the "ownthediff" label
 - uses: aaryanvani-PM/ownthediff@v0.1.0
   with:
     github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -66,7 +66,7 @@ grade **B (82/100)** — OwnTheDiff is calibrated to find gaps, not to flatter.
 ```
 
 **OwnTheDiff never blocks merge by default.** It just asks. A grade is a prompt to
-re-read, not a gate — teams that want a floor can opt into `fail-below`.
+re-read, not a gate, teams that want a floor can opt into `fail-below`.
 
 ## CLI reference
 
@@ -97,11 +97,11 @@ Put your grade in your README:
   about its riskiest corner, not a full review. OwnTheDiff complements review; it
   does not replace it.
 - English answers only, for now. Question packs per language/framework are the
-  top contribution area — see [CONTRIBUTING](CONTRIBUTING.md).
+  top contribution area, see [CONTRIBUTING](CONTRIBUTING.md).
 
 ## Prior art
 
-Comprehension checks for AI-written code are an emerging category — e.g.
+Comprehension checks for AI-written code are an emerging category, e.g.
 [Yoosseph/ownit](https://github.com/Yoosseph/ownit) debriefs after `git push`
 using a hosted model. OwnTheDiff differs: it runs **before merge**, needs **no
 API key or account**, and ships as an agent skill + local CLI + PR Action.
@@ -125,7 +125,7 @@ stamp; voice = examiner, warm but unimpressed ("Grade my answers").
 
 ## Contributing
 
-Question packs, risk signals, synonym maps, and harness parsers welcome — see
+Question packs, risk signals, synonym maps, and harness parsers welcome, see
 [CONTRIBUTING.md](CONTRIBUTING.md). MIT licensed.
 
 Built by [Aryan Vani](https://github.com/aaryanvani-PM), an AI product manager
